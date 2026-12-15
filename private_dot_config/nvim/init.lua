@@ -5,11 +5,15 @@ vim.g.maplocalleader = "\\"
 vim.opt.number = true
 vim.opt.cursorline = true
 vim.opt.wrap = false
+vim.opt.signcolumn = "yes" -- always reserve the sign column so text never shifts
 
 vim.keymap.set("n", "<leader>s", "<cmd>write<cr>", { desc = "Save file" })
 -- Jumplist back/forward on the home-row-friendly g prefix (overrides built-in go / gi)
 vim.keymap.set("n", "go", "<C-o>", { desc = "Jump back" })
 vim.keymap.set("n", "gi", "<C-i>", { desc = "Jump forward" })
+
+-- <Space>w is the window prefix, same as Ctrl-W (e.g. <Space>w v splits vertically)
+vim.keymap.set("n", "<leader>w", "<C-w>", { desc = "Window" })
 
 -- Toggle comments with Neovim's built-in gc operator
 vim.keymap.set("n", "<leader>c", "gcc", { remap = true, desc = "Toggle comment line" })
@@ -77,6 +81,12 @@ vim.api.nvim_create_autocmd("CursorHold", {
 -- LSP: servers come from nvim-lspconfig; enable the ones installed on this machine
 vim.lsp.enable({ "ts_ls", "rust_analyzer" })
 
+-- Free the `gr` prefix so plain `gr` fires immediately (rename and code action live on <leader> instead)
+for _, k in ipairs({ "grr", "gri", "grt", "grn", "gra", "grx" }) do
+  pcall(vim.keymap.del, "n", k)
+end
+pcall(vim.keymap.del, "x", "gra")
+
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(ev)
     local function map(lhs, rhs, desc)
@@ -84,6 +94,9 @@ vim.api.nvim_create_autocmd("LspAttach", {
     end
     map("gd", vim.lsp.buf.definition, "Go to definition")
     map("gD", vim.lsp.buf.declaration, "Go to declaration")
+    map("gr", function() require("fzf-lua").lsp_references() end, "References (usages)")
+    map("<leader>rn", vim.lsp.buf.rename, "Rename symbol")
+    map("<leader>a", vim.lsp.buf.code_action, "Code action")
   end,
 })
 
